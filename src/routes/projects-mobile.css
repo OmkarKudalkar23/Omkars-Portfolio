@@ -1,0 +1,348 @@
+.mobile-project-scene {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .projects-route {
+    min-height: 100svh !important;
+    height: 100svh;
+    overflow: hidden !important;
+    background: #07090d !important;
+    overscroll-behavior: none;
+  }
+
+  .projects-desktop {
+    display: none;
+  }
+
+  .mobile-project-scene {
+    --scene-tilt-x: var(--mobile-tilt-x, 0deg);
+    --scene-tilt-y: var(--mobile-tilt-y, 0deg);
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100svh;
+    min-height: 100svh;
+    overflow: hidden;
+    isolation: isolate;
+    color: #f2f2f3;
+    background: #07090d;
+    perspective: 1050px;
+    perspective-origin: 50% 48%;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .mobile-project-backdrop {
+    position: absolute;
+    z-index: 0;
+    inset: -12%;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 50% 78%, rgba(28, 65, 94, .54), transparent 48%),
+      radial-gradient(ellipse at 18% 28%, rgba(77, 49, 103, .42), transparent 44%),
+      radial-gradient(ellipse at 86% 20%, rgba(22, 76, 91, .38), transparent 38%),
+      #07090d;
+    transform: scale(1.3);
+    will-change: transform;
+  }
+
+  .mobile-project-background-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: .55;
+  }
+
+  .mobile-project-stars {
+    position: absolute;
+    inset: 0;
+    opacity: .64;
+    background-image:
+      radial-gradient(1px 1px at 12% 22%, rgba(255,255,255,.9) 50%, transparent 100%),
+      radial-gradient(1px 1px at 69% 13%, rgba(255,255,255,.76) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 86% 47%, rgba(160,200,255,.86) 50%, transparent 100%),
+      radial-gradient(1px 1px at 34% 71%, rgba(255,255,255,.75) 50%, transparent 100%),
+      radial-gradient(1px 1px at 58% 88%, rgba(255,255,255,.8) 50%, transparent 100%),
+      radial-gradient(1px 1px at 22% 55%, rgba(150,190,255,.8) 50%, transparent 100%),
+      radial-gradient(1px 1px at 75% 76%, rgba(255,255,255,.72) 50%, transparent 100%);
+    background-size: 310px 310px;
+    animation: project-stars-drift 42s linear infinite;
+  }
+
+  .mobile-project-nebula {
+    position: absolute;
+    inset: -20%;
+    opacity: .48;
+    background: radial-gradient(ellipse at 52% 44%, rgba(67, 112, 149, .22), transparent 42%);
+    filter: blur(34px);
+    transform: translate3d(var(--scene-tilt-y), var(--scene-tilt-x), 0);
+    will-change: transform;
+  }
+
+  .mobile-project-shade {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(5,7,10,.7), transparent 27%, transparent 72%, rgba(5,7,10,.92)),
+      radial-gradient(ellipse at center, transparent 24%, rgba(3,5,8,.5) 100%);
+  }
+
+  .mobile-project-heading {
+    position: sticky;
+    z-index: 20;
+    top: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: max(24px, env(safe-area-inset-top)) 24px 0;
+    pointer-events: none;
+  }
+
+  .mobile-project-heading h1 {
+    margin: 0;
+    color: #f2f2f3;
+    font: 300 clamp(38px, 10vw, 54px)/1 "Geist", system-ui, sans-serif;
+    letter-spacing: -.035em;
+    text-shadow: 0 4px 24px rgba(0,0,0,.35);
+  }
+
+  .mobile-project-heading > span {
+    margin-top: 8px;
+    color: rgba(222,231,241,.62);
+    font: 9px/1.4 "Geist Mono", ui-monospace, monospace;
+    letter-spacing: .14em;
+  }
+
+  .mobile-project-stage {
+    position: absolute;
+    z-index: 2;
+    inset: 74px 0 84px;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--scene-tilt-x)) rotateY(var(--scene-tilt-y));
+    will-change: transform;
+  }
+
+  .mobile-project-card {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    width: min(79vw, 370px);
+    height: min(66svh, 540px);
+    min-height: 410px;
+    padding: 15px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 22px;
+    background: linear-gradient(155deg, rgba(27,31,38,.88), rgba(12,15,20,.83));
+    box-shadow: 0 28px 80px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.09);
+    backdrop-filter: blur(20px) saturate(125%);
+    -webkit-backdrop-filter: blur(20px) saturate(125%);
+    transform-style: preserve-3d;
+    transform-origin: center center;
+    transition: border-color .5s ease, box-shadow .5s ease;
+    will-change: transform, opacity, filter;
+  }
+
+  .mobile-project-card.is-active {
+    border-color: rgba(255,255,255,.3);
+    box-shadow: 0 32px 90px rgba(0,0,0,.56), inset 0 1px 0 rgba(255,255,255,.13);
+  }
+
+  .mobile-project-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    color: rgba(227,234,242,.67);
+    font: 10px/1.2 "Geist Mono", ui-monospace, monospace;
+    letter-spacing: .11em;
+  }
+
+  .mobile-project-card-top span:first-child {
+    color: rgba(255,255,255,.94);
+    font-size: 12px;
+  }
+
+  .mobile-project-preview {
+    position: relative;
+    flex: 0 0 35%;
+    min-height: 136px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 14px;
+    background: radial-gradient(ellipse at 50% 42%, rgba(96,126,161,.18), rgba(8,10,14,.2) 65%);
+    transform: translateZ(16px);
+  }
+
+  .mobile-project-preview > div,
+  .mobile-project-preview > svg,
+  .mobile-project-preview > video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .mobile-video-placeholder {
+    position: absolute;
+    right: 9px;
+    bottom: 8px;
+    padding: 5px 7px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 5px;
+    background: rgba(5,7,10,.76);
+    color: rgba(255,255,255,.72);
+    font: 8px/1.2 "Geist Mono", ui-monospace, monospace;
+    letter-spacing: .08em;
+  }
+
+  .mobile-project-card-copy {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    padding: 16px 2px 1px;
+    transform: translate3d(var(--card-depth-shift, 0px), 0, 18px);
+    will-change: transform;
+  }
+
+  .mobile-project-card-copy h2 {
+    margin: 0;
+    color: #f2f2f3;
+    font: 500 clamp(23px, 6vw, 29px)/1.13 "Geist", system-ui, sans-serif;
+    letter-spacing: -.025em;
+  }
+
+  .mobile-project-card-copy > p {
+    margin: 7px 0 13px;
+    color: rgba(221,228,237,.72);
+    font: 12px/1.45 "Inter", system-ui, sans-serif;
+  }
+
+  .mobile-project-tech {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mobile-project-tech span {
+    padding: 5px 8px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 6px;
+    background: rgba(255,255,255,.045);
+    color: rgba(230,235,242,.82);
+    font: 9px/1.1 "Geist Mono", ui-monospace, monospace;
+  }
+
+  .mobile-project-link {
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    gap: 11px;
+    margin-top: auto;
+    padding: 12px 0 2px;
+    color: #f2f2f3;
+    font: 10px/1.2 "Geist Mono", ui-monospace, monospace;
+    letter-spacing: .1em;
+    text-decoration: none;
+    transform: translateZ(10px);
+  }
+
+  .mobile-project-link span {
+    color: #a9caff;
+    font-size: 15px;
+    transition: transform .2s ease;
+  }
+
+  .mobile-project-link:active span,
+  .mobile-project-link:focus-visible span { transform: translate(2px, -2px); }
+  .mobile-project-link:focus-visible,
+  .mobile-project-pagination button:focus-visible,
+  .mobile-motion-button:focus-visible { outline: 2px solid #8ab8ff; outline-offset: 4px; }
+
+  .mobile-project-controls {
+    position: absolute;
+    z-index: 30;
+    right: 20px;
+    bottom: max(22px, env(safe-area-inset-bottom));
+    left: 20px;
+    display: flex;
+    min-height: 32px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mobile-project-pagination {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .mobile-project-pagination button {
+    width: 6px;
+    height: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 99px;
+    background: rgba(225,232,240,.34);
+    transition: width .28s ease, background .28s ease;
+  }
+
+  .mobile-project-pagination button.is-active {
+    width: 24px;
+    background: rgba(229,238,248,.94);
+  }
+
+  .mobile-motion-button {
+    padding: 8px 12px;
+    border: 1px solid rgba(255,255,255,.23);
+    border-radius: 8px;
+    background: rgba(11,14,19,.62);
+    color: #f2f2f3;
+    font: 10px/1.2 "Geist Mono", ui-monospace, monospace;
+    backdrop-filter: blur(12px);
+  }
+
+  .mobile-motion-hint {
+    color: rgba(221,228,237,.6);
+    font: 9px/1.3 "Geist Mono", ui-monospace, monospace;
+    letter-spacing: .04em;
+  }
+
+  @keyframes project-stars-drift {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-28px, 20px, 0); }
+  }
+
+  .mobile-project-scene.is-reduced-motion .mobile-project-stars {
+    animation: none;
+  }
+
+  .mobile-project-scene.is-offscreen .mobile-project-stars {
+    animation-play-state: paused;
+  }
+
+  @media (max-height: 720px) {
+    .mobile-project-card { height: 64svh; min-height: 0; }
+    .mobile-project-preview { flex-basis: 31%; min-height: 112px; }
+    .mobile-project-card-copy { padding-top: 12px; }
+    .mobile-project-card-copy > p { margin-bottom: 9px; }
+    .mobile-project-tech { gap: 5px; }
+    .mobile-project-tech span { padding: 4px 7px; font-size: 8px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-project-stars { animation: none; }
+    .mobile-project-card,
+    .mobile-project-pagination button,
+    .mobile-project-link span { transition: none; }
+  }
+}

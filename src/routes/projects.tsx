@@ -4,6 +4,7 @@ import { motion, AnimatePresence, useMotionValue, useSpring } from 'framer-motio
 import { Menu, Asterisk } from 'lucide-react';
 import { Sidebar } from '@/components/sidebar/Sidebar';
 import { omkar } from '@/lib/data';
+import './projects-mobile.css';
 
 export const Route = createFileRoute('/projects')({ component: ProjectsPage });
 
@@ -312,6 +313,314 @@ const PROJECT_VISUALS: Record<string, () => ReactElement> = {
   healthsync: HealthSyncVisual,
 };
 
+const MOBILE_PROJECT_VIDEO_SOURCES: Record<string, string> = {};
+const MOBILE_PROJECT_POSTERS: Record<string, string> = {
+  nolan: '/videos/nolan-ai-studio-poster.jpg',
+  finverse: '/videos/finverse-poster.jpg',
+  signsync: '/videos/signsync-poster.jpg',
+  healthsync: '/videos/healthsync-poster.jpg',
+};
+const MOBILE_SCENE_VIDEO = '';
+const MOBILE_PROJECTS = omkar.projects.slice(0, 4);
+
+function projectHref(projectId: string) {
+  if (projectId === 'nolan') return '/projects/nolan-studio';
+  if (projectId === 'finverse') return '/projects/finverse';
+  return omkar.projects.find((project) => project.id === projectId)?.github ?? '/projects';
+}
+
+function MobileProjectsScene() {
+  const navigate = useNavigate();
+  const sceneRef = useRef<HTMLElement>(null);
+  const backgroundRef = useRef<HTMLDivElement>(null);
+  const backgroundVideoRef = useRef<HTMLVideoElement>(null);
+  const cardTrackRef = useRef<HTMLDivElement>(null);
+  const activeCardVideoRef = useRef<HTMLVideoElement>(null);
+  const currentPositionRef = useRef(0);
+  const targetPositionRef = useRef(0);
+  const sensorTiltRef = useRef({ x: 0, y: 0 });
+  const smoothedTiltRef = useRef({ x: 0, y: 0 });
+  const sensorNeutralRef = useRef<{ gamma: number; beta: number } | null>(null);
+  const latestOrientationRef = useRef<{ gamma: number; beta: number } | null>(null);
+  const lastMotionAtRef = useRef(0);
+  const hasSnappedRef = useRef(true);
+  const frameRef = useRef(0);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const didSwipeRef = useRef(false);
+  const activeIndexRef = useRef(0);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [motionPermission, setMotionPermission] = useState<'checking' | 'required' | 'enabled' | 'denied' | 'unavailable'>('checking');
+  const [sectionVisible, setSectionVisible] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const projects = MOBILE_PROJECTS;
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)');
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    const section = sceneRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(([entry]) => setSectionVisible(isMobile && entry.isIntersecting), { threshold: 0.05 });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [isMobile]);
+
+  useEffect(() => {
+    const section = sceneRef.current;
+    if (!section || !isMobile || reducedMotion) return;
+    let running = false;
+    const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+    const renderFrame = () => {
+      if (!running) return;
+      smoothedTiltRef.current.x += (sensorTiltRef.current.x - smoothedTiltRef.current.x) * 0.075;
+      smoothedTiltRef.current.y += (sensorTiltRef.current.y - smoothedTiltRef.current.y) * 0.075;
+      currentPositionRef.current += (targetPositionRef.current - currentPositionRef.current) * 0.09;
+
+      const x = smoothedTiltRef.current.x;
+      const y = smoothedTiltRef.current.y;
+      const position = clamp(currentPositionRef.current + x * 1.25, 0, projects.length - 1);
+      backgroundRef.current?.style.setProperty('transform', `translate3d(${x * -18}px, ${y * -11}px, 0) scale(1.3)`);
+      section.style.setProperty('--mobile-tilt-x', `${y * -2.8}deg`);
+      section.style.setProperty('--mobile-tilt-y', `${x * 7}deg`);
+
+      cardTrackRef.current?.querySelectorAll<HTMLElement>('[data-project-card]').forEach((card) => {
+        const index = Number(card.dataset.projectCard);
+        const delta = index - position;
+        const distance = Math.abs(delta);
+        card.style.transform = `translate3d(calc(-50% + ${delta * 63}vw), calc(-50% + ${Math.min(distance, 2) * 13}px), ${-distance * 145}px) rotateY(${-delta * 20}deg) scale(${1 - Math.min(distance, 2) * 0.14})`;
+        card.style.opacity = String(Math.max(0.18, 1 - distance * 0.38));
+        card.style.filter = `brightness(${Math.max(0.38, 1 - distance * 0.3)}) blur(${Math.max(0, distance - 0.75) * 0.65}px)`;
+        card.style.zIndex = String(10 - Math.round(distance * 2));
+        card.style.setProperty('--card-depth-shift', `${-x * (index % 2 ? 9 : 5)}px`);
+      });
+
+      const latest = latestOrientationRef.current;
+      if (latest && performance.now() - lastMotionAtRef.current > 850 && !hasSnappedRef.current) {
+        const snappedIndex = clamp(Math.round(activeIndexRef.current + smoothedTiltRef.current.x * 1.25), 0, projects.length - 1);
+        if (snappedIndex !== activeIndexRef.current) {
+          activeIndexRef.current = snappedIndex;
+          setActiveIndex(snappedIndex);
+        }
+        targetPositionRef.current = snappedIndex;
+        sensorNeutralRef.current = latest;
+        sensorTiltRef.current = { x: 0, y: 0 };
+        hasSnappedRef.current = true;
+      }
+      frameRef.current = requestAnimationFrame(renderFrame);
+    };
+    const start = () => {
+      if (running) return;
+      running = true;
+      frameRef.current = requestAnimationFrame(renderFrame);
+    };
+    const stop = () => {
+      running = false;
+      cancelAnimationFrame(frameRef.current);
+    };
+    const visibilityObserver = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) start();
+      else stop();
+    }, { threshold: 0.02 });
+    visibilityObserver.observe(section);
+    if (sectionVisible) start();
+    return () => {
+      stop();
+      visibilityObserver.disconnect();
+    };
+  }, [isMobile, projects.length, reducedMotion, sectionVisible]);
+
+  const readOrientation = (event: DeviceOrientationEvent) => {
+    if (event.gamma === null || event.beta === null) return;
+    const reading = { gamma: event.gamma, beta: event.beta };
+    if (!sensorNeutralRef.current) sensorNeutralRef.current = reading;
+    latestOrientationRef.current = reading;
+    const gammaDelta = Math.max(-25, Math.min(25, reading.gamma - sensorNeutralRef.current.gamma));
+    const betaDelta = Math.max(-25, Math.min(25, reading.beta - sensorNeutralRef.current.beta));
+    sensorTiltRef.current = { x: gammaDelta / 25, y: betaDelta / 25 };
+    lastMotionAtRef.current = performance.now();
+    hasSnappedRef.current = false;
+  };
+
+  useEffect(() => {
+    const orientationEvent = window.DeviceOrientationEvent as typeof DeviceOrientationEvent & {
+      requestPermission?: () => Promise<'granted' | 'denied'>;
+    };
+    if (reducedMotion || !isMobile || !sectionVisible || !('DeviceOrientationEvent' in window)) {
+      setMotionPermission('unavailable');
+      return;
+    }
+    if (typeof orientationEvent.requestPermission === 'function' && motionPermission !== 'enabled') {
+      setMotionPermission('required');
+      return;
+    }
+    window.addEventListener('deviceorientation', readOrientation, { passive: true });
+    if (typeof orientationEvent.requestPermission !== 'function') setMotionPermission('enabled');
+    const unavailableTimeout = window.setTimeout(() => {
+      if (!latestOrientationRef.current) setMotionPermission('unavailable');
+    }, 1800);
+    return () => {
+      window.removeEventListener('deviceorientation', readOrientation);
+      window.clearTimeout(unavailableTimeout);
+    };
+  }, [isMobile, motionPermission, reducedMotion, sectionVisible]);
+
+  useEffect(() => {
+    if (!isMobile || !sectionVisible || reducedMotion) {
+      backgroundVideoRef.current?.pause();
+      activeCardVideoRef.current?.pause();
+      return;
+    }
+    if (MOBILE_SCENE_VIDEO) void backgroundVideoRef.current?.play().catch(() => undefined);
+    if (MOBILE_PROJECT_VIDEO_SOURCES[projects[activeIndex]?.id]) {
+      void activeCardVideoRef.current?.play().catch(() => undefined);
+    }
+    return () => {
+      backgroundVideoRef.current?.pause();
+      activeCardVideoRef.current?.pause();
+    };
+  }, [activeIndex, isMobile, reducedMotion, sectionVisible]);
+
+  const moveTo = (index: number) => {
+    const nextIndex = Math.max(0, Math.min(projects.length - 1, index));
+    activeIndexRef.current = nextIndex;
+    targetPositionRef.current = nextIndex;
+    setActiveIndex(nextIndex);
+  };
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLElement>) => {
+    pointerStartRef.current = { x: event.clientX, y: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLElement>) => {
+    if (!pointerStartRef.current) return;
+    const dx = event.clientX - pointerStartRef.current.x;
+    const dy = event.clientY - pointerStartRef.current.y;
+    pointerStartRef.current = null;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
+      didSwipeRef.current = true;
+      sensorTiltRef.current.x = 0;
+      smoothedTiltRef.current.x = 0;
+      moveTo(activeIndexRef.current + (dx < 0 ? 1 : -1));
+    }
+  };
+
+  const enableMotion = async () => {
+    const orientationEvent = window.DeviceOrientationEvent as typeof DeviceOrientationEvent & {
+      requestPermission?: () => Promise<'granted' | 'denied'>;
+    };
+    try {
+      const permission = await orientationEvent.requestPermission?.();
+      if (permission !== 'granted') {
+        setMotionPermission('denied');
+        return;
+      }
+      setMotionPermission('enabled');
+    } catch {
+      setMotionPermission('denied');
+    }
+  };
+
+  return (
+    <section
+      ref={sceneRef}
+      className={`mobile-project-scene${reducedMotion ? ' is-reduced-motion' : ''}${!sectionVisible ? ' is-offscreen' : ''}`}
+      aria-label="Selected projects"
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={() => { pointerStartRef.current = null; }}
+      onLostPointerCapture={() => { pointerStartRef.current = null; }}
+    >
+      <div ref={backgroundRef} className="mobile-project-backdrop" aria-hidden="true">
+        {MOBILE_SCENE_VIDEO && (
+          <video ref={backgroundVideoRef} className="mobile-project-background-video" src={MOBILE_SCENE_VIDEO} autoPlay muted loop playsInline preload="none" />
+        )}
+        <div className="mobile-project-stars" />
+        <div className="mobile-project-nebula" />
+      </div>
+      <div className="mobile-project-shade" aria-hidden="true" />
+      <header className="mobile-project-heading"><h1>Projects</h1><span>DRAG TO EXPLORE</span></header>
+      <div ref={cardTrackRef} className="mobile-project-stage" onClickCapture={(event) => {
+        if (didSwipeRef.current) {
+          didSwipeRef.current = false;
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        if (pointerStartRef.current) return;
+        const card = (event.target as HTMLElement).closest<HTMLElement>('[data-project-card]');
+        if (card) moveTo(Number(card.dataset.projectCard));
+      }}>
+        {projects.map((project, index) => {
+          const Preview = PROJECT_VISUALS[project.id];
+          const videoSrc = MOBILE_PROJECT_VIDEO_SOURCES[project.id];
+          const isActive = index === activeIndex;
+          const href = projectHref(project.id);
+          return (
+            <article
+              key={project.id}
+              data-project-card={index}
+              className={`mobile-project-card${isActive ? ' is-active' : ''}`}
+              aria-current={isActive ? 'true' : undefined}
+            >
+              <div className="mobile-project-card-top"><span>{project.index}</span><span>{project.date}</span></div>
+              <div className="mobile-project-preview">
+                {videoSrc && isActive ? (
+                  <video ref={activeCardVideoRef} src={videoSrc} autoPlay muted loop playsInline preload="none" poster={MOBILE_PROJECT_POSTERS[project.id]} />
+                ) : Preview ? (
+                  <Preview />
+                ) : null}
+                {!videoSrc && <span className="mobile-video-placeholder">VIDEO PREVIEW · ADD ASSET</span>}
+              </div>
+              <div className="mobile-project-card-copy">
+                <h2>{project.name}</h2>
+                <p>{project.tagline}</p>
+                <div className="mobile-project-tech" aria-label="Technology stack">
+                  {project.tech.map((technology) => <span key={technology}>{technology}</span>)}
+                </div>
+                <a className="mobile-project-link" href={href} target={project.id === 'nolan' || project.id === 'finverse' ? undefined : '_blank'} rel={project.id === 'nolan' || project.id === 'finverse' ? undefined : 'noreferrer'} onClick={(event) => {
+                  if (project.id === 'nolan' || project.id === 'finverse') {
+                    event.preventDefault();
+                    navigate({ to: href });
+                  }
+                }}>
+                  {project.id === 'nolan' || project.id === 'finverse' ? 'OPEN CASE STUDY' : 'GITHUB PROFILE'}
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      <div className="mobile-project-controls">
+        <div className="mobile-project-pagination" aria-label={`Project ${activeIndex + 1} of ${projects.length}`}>
+          {projects.map((project, index) => (
+            <button key={project.id} className={index === activeIndex ? 'is-active' : ''} onClick={() => moveTo(index)} aria-label={`Show ${project.name}`} aria-current={index === activeIndex ? 'true' : undefined} />
+          ))}
+        </div>
+        {motionPermission === 'required' && <button className="mobile-motion-button" onClick={() => void enableMotion()}>Enable motion</button>}
+        {motionPermission === 'denied' && <span className="mobile-motion-hint">Motion off · swipe to explore</span>}
+        {motionPermission === 'unavailable' && !reducedMotion && <span className="mobile-motion-hint">Swipe to explore</span>}
+        {reducedMotion && <span className="mobile-motion-hint">Swipe to explore</span>}
+      </div>
+    </section>
+  );
+}
+
 function ProjectsPage() {
   const navigate = useNavigate();
   const [hoveredProjectId, setHoveredProjectId] = useState<string | null>(null);
@@ -339,6 +648,7 @@ function ProjectsPage() {
 
   return (
     <div 
+      className="projects-route"
       ref={containerRef}
       onMouseMove={handleMouseMove}
       onMouseEnter={() => isPointerFine && setIsCursorVisible(true)}
@@ -352,6 +662,8 @@ function ProjectsPage() {
         cursor: 'auto'
       }}
     >
+      <MobileProjectsScene />
+      <div className="projects-desktop">
       {/* Background Dots */}
       <div style={{ position: 'absolute', inset: 0, opacity: 0.05, pointerEvents: 'none', backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
 
@@ -544,6 +856,7 @@ function ProjectsPage() {
           </div>
         </motion.div>
       )}
+      </div>
     </div>
   );
 }
