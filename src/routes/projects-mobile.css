@@ -93,6 +93,75 @@
       radial-gradient(ellipse at center, transparent 24%, rgba(3,5,8,.5) 100%);
   }
 
+  .mobile-project-intro {
+    position: absolute;
+    z-index: 10;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    width: min(calc(100% - 32px), 420px);
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(64px, auto));
+    align-items: center;
+    justify-items: center;
+    column-gap: clamp(8px, 3vw, 16px);
+    row-gap: clamp(20px, 7vw, 34px);
+    transform: translate3d(-50%, -50%, 0) rotateX(var(--intro-tilt-x, 0deg)) rotateY(var(--intro-tilt-y, 0deg));
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .mobile-project-intro h1 {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+    color: #f4f2ee;
+    font: 500 clamp(14px, 4.4vw, 20px)/1 "Geist", system-ui, sans-serif;
+    letter-spacing: .1em;
+    text-shadow: 0 0 28px rgba(190,211,245,.24);
+    white-space: nowrap;
+    transform: translateZ(28px);
+  }
+
+  .mobile-project-choice {
+    z-index: 2;
+    display: flex;
+    width: 100%;
+    min-height: 62px;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 7px;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 15px;
+    background: linear-gradient(145deg, rgba(31,36,44,.78), rgba(13,16,22,.72));
+    box-shadow: 0 16px 42px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.08);
+    color: rgba(245,246,248,.92);
+    font: 500 clamp(10px, 3vw, 13px)/1.25 "Geist", system-ui, sans-serif;
+    text-align: center;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transform: translateZ(10px);
+    transition: border-color .25s ease, background .25s ease, transform .25s ease;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+
+  .mobile-project-choice:active {
+    border-color: rgba(169,202,255,.72);
+    background: rgba(46,58,75,.9);
+    transform: translateZ(18px) scale(.97);
+  }
+
+  .mobile-project-choice:focus-visible {
+    outline: 2px solid #a9caff;
+    outline-offset: 4px;
+  }
+
+  .mobile-project-choice.is-nolan { grid-column: 1; grid-row: 1; }
+  .mobile-project-choice.is-finverse { grid-column: 1; grid-row: 2; }
+  .mobile-project-choice.is-signsync { grid-column: 3; grid-row: 1; }
+  .mobile-project-choice.is-healthsync { grid-column: 3; grid-row: 2; }
+
   .mobile-project-heading {
     position: sticky;
     z-index: 20;
@@ -278,6 +347,10 @@
     min-height: 32px;
     align-items: center;
     justify-content: space-between;
+  }
+
+  .mobile-project-controls.is-intro-controls {
+    justify-content: flex-end;
   }
 
   .mobile-project-pagination {
