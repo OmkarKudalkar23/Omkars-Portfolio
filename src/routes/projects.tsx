@@ -339,23 +339,18 @@ function MobileProjectsScene() {
   const sceneRef = useRef<HTMLElement>(null);
   const backgroundRef = useRef<HTMLDivElement>(null);
   const backgroundVideoRef = useRef<HTMLVideoElement>(null);
-  const introRef = useRef<HTMLDivElement>(null);
   const cardTrackRef = useRef<HTMLDivElement>(null);
   const activeCardVideoRef = useRef<HTMLVideoElement>(null);
-  const currentPositionRef = useRef(1);
-  const targetPositionRef = useRef(1);
   const sensorTiltRef = useRef({ x: 0, y: 0 });
   const smoothedTiltRef = useRef({ x: 0, y: 0 });
   const sensorNeutralRef = useRef<{ gamma: number; beta: number } | null>(null);
-  const latestOrientationRef = useRef<{ gamma: number; beta: number } | null>(null);
-  const lastMotionAtRef = useRef(0);
-  const hasSnappedRef = useRef(true);
+  const orientationSeenRef = useRef(false);
   const frameRef = useRef(0);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const didSwipeRef = useRef(false);
-  const activeIndexRef = useRef(1);
-  const [activeIndex, setActiveIndex] = useState(1);
-  const [hasEntered, setHasEntered] = useState(false);
+  const manualSelectionRef = useRef(false);
+  const activeIndexRef = useRef(-1);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [motionPermission, setMotionPermission] = useState<'checking' | 'required' | 'enabled' | 'denied' | 'unavailable'>('checking');
   const [sectionVisible, setSectionVisible] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -390,44 +385,27 @@ function MobileProjectsScene() {
     const section = sceneRef.current;
     if (!section || !isMobile || reducedMotion) return;
     let running = false;
-    const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
     const renderFrame = () => {
       if (!running) return;
       smoothedTiltRef.current.x += (sensorTiltRef.current.x - smoothedTiltRef.current.x) * 0.075;
       smoothedTiltRef.current.y += (sensorTiltRef.current.y - smoothedTiltRef.current.y) * 0.075;
-      currentPositionRef.current += (targetPositionRef.current - currentPositionRef.current) * 0.09;
-
       const x = smoothedTiltRef.current.x;
       const y = smoothedTiltRef.current.y;
-      const position = clamp(currentPositionRef.current + x * 1.25, 0, projects.length - 1);
       backgroundRef.current?.style.setProperty('transform', `translate3d(${x * -18}px, ${y * -11}px, 0) scale(1.3)`);
       section.style.setProperty('--mobile-tilt-x', `${y * -2.8}deg`);
       section.style.setProperty('--mobile-tilt-y', `${x * 7}deg`);
-      introRef.current?.style.setProperty('--intro-tilt-x', `${y * -3}deg`);
-      introRef.current?.style.setProperty('--intro-tilt-y', `${x * 5}deg`);
-
-      cardTrackRef.current?.querySelectorAll<HTMLElement>('[data-project-card]').forEach((card) => {
-        const index = Number(card.dataset.projectCard);
-        const delta = index - position;
-        const distance = Math.abs(delta);
-        card.style.transform = `translate3d(calc(-50% + ${delta * 63}vw), calc(-50% + ${Math.min(distance, 2) * 13}px), ${-distance * 145}px) rotateY(${-delta * 20}deg) scale(${1 - Math.min(distance, 2) * 0.14})`;
-        card.style.opacity = String(Math.max(0.18, 1 - distance * 0.38));
-        card.style.filter = `brightness(${Math.max(0.38, 1 - distance * 0.3)}) blur(${Math.max(0, distance - 0.75) * 0.65}px)`;
-        card.style.zIndex = String(10 - Math.round(distance * 2));
-        card.style.setProperty('--card-depth-shift', `${-x * (index % 2 ? 9 : 5)}px`);
-      });
-
-      const latest = latestOrientationRef.current;
-      if (latest && performance.now() - lastMotionAtRef.current > 850 && !hasSnappedRef.current) {
-        const snappedIndex = clamp(Math.round(activeIndexRef.current + smoothedTiltRef.current.x * 1.25), 0, projects.length - 1);
-        if (snappedIndex !== activeIndexRef.current) {
-          activeIndexRef.current = snappedIndex;
-          setActiveIndex(snappedIndex);
+      if (!manualSelectionRef.current) {
+        const threshold = activeIndexRef.current < 0 ? 0.3 : 0.2;
+        const selectedId = Math.abs(x) < threshold || Math.abs(y) < threshold
+          ? null
+          : x < 0
+            ? (y < 0 ? 'nolan' : 'finverse')
+            : (y < 0 ? 'signsync' : 'healthsync');
+        const nextIndex = selectedId ? projects.findIndex((project) => project.id === selectedId) : -1;
+        if (nextIndex !== activeIndexRef.current) {
+          activeIndexRef.current = nextIndex;
+          setActiveIndex(nextIndex);
         }
-        targetPositionRef.current = snappedIndex;
-        sensorNeutralRef.current = latest;
-        sensorTiltRef.current = { x: 0, y: 0 };
-        hasSnappedRef.current = true;
       }
       frameRef.current = requestAnimationFrame(renderFrame);
     };
@@ -455,13 +433,12 @@ function MobileProjectsScene() {
   const readOrientation = (event: DeviceOrientationEvent) => {
     if (event.gamma === null || event.beta === null) return;
     const reading = { gamma: event.gamma, beta: event.beta };
+    orientationSeenRef.current = true;
     if (!sensorNeutralRef.current) sensorNeutralRef.current = reading;
-    latestOrientationRef.current = reading;
     const gammaDelta = Math.max(-25, Math.min(25, reading.gamma - sensorNeutralRef.current.gamma));
     const betaDelta = Math.max(-25, Math.min(25, reading.beta - sensorNeutralRef.current.beta));
     sensorTiltRef.current = { x: gammaDelta / 25, y: betaDelta / 25 };
-    lastMotionAtRef.current = performance.now();
-    hasSnappedRef.current = false;
+    if (Math.abs(gammaDelta) > 5 || Math.abs(betaDelta) > 5) manualSelectionRef.current = false;
   };
 
   useEffect(() => {
@@ -479,7 +456,7 @@ function MobileProjectsScene() {
     window.addEventListener('deviceorientation', readOrientation, { passive: true });
     if (typeof orientationEvent.requestPermission !== 'function') setMotionPermission('enabled');
     const unavailableTimeout = window.setTimeout(() => {
-      if (!latestOrientationRef.current) setMotionPermission('unavailable');
+      if (!orientationSeenRef.current) setMotionPermission('unavailable');
     }, 1800);
     return () => {
       window.removeEventListener('deviceorientation', readOrientation);
@@ -506,13 +483,8 @@ function MobileProjectsScene() {
   const moveTo = (index: number) => {
     const nextIndex = Math.max(0, Math.min(projects.length - 1, index));
     activeIndexRef.current = nextIndex;
-    targetPositionRef.current = nextIndex;
+    manualSelectionRef.current = true;
     setActiveIndex(nextIndex);
-  };
-
-  const openProject = (index: number) => {
-    moveTo(index);
-    setHasEntered(true);
   };
 
   const handlePointerDown = (event: React.PointerEvent<HTMLElement>) => {
@@ -529,7 +501,9 @@ function MobileProjectsScene() {
       didSwipeRef.current = true;
       sensorTiltRef.current.x = 0;
       smoothedTiltRef.current.x = 0;
-      moveTo(activeIndexRef.current + (dx < 0 ? 1 : -1));
+      sensorTiltRef.current.y = 0;
+      smoothedTiltRef.current.y = 0;
+      moveTo(activeIndexRef.current < 0 ? (dx < 0 ? 1 : 0) : activeIndexRef.current + (dx < 0 ? 1 : -1));
     }
   };
 
@@ -567,17 +541,8 @@ function MobileProjectsScene() {
         <div className="mobile-project-nebula" />
       </div>
       <div className="mobile-project-shade" aria-hidden="true" />
-      {!hasEntered && (
-        <div ref={introRef} className="mobile-project-intro">
-          <button className="mobile-project-choice is-nolan" onClick={() => openProject(1)}>Nolan AI Studio</button>
-          <button className="mobile-project-choice is-finverse" onClick={() => openProject(0)}>Finverse</button>
-          <h1>PROJECTS</h1>
-          <button className="mobile-project-choice is-signsync" onClick={() => openProject(2)}>SignSync</button>
-          <button className="mobile-project-choice is-healthsync" onClick={() => openProject(3)}>HealthSync</button>
-        </div>
-      )}
-      {hasEntered && <header className="mobile-project-heading"><h1>Projects</h1><span>DRAG TO EXPLORE</span></header>}
-      {hasEntered && <div ref={cardTrackRef} className="mobile-project-stage" onClickCapture={(event) => {
+      <h1 className="mobile-project-center-title">PROJECTS</h1>
+      <div ref={cardTrackRef} className="mobile-project-stage" onClickCapture={(event) => {
         if (didSwipeRef.current) {
           didSwipeRef.current = false;
           event.preventDefault();
@@ -597,7 +562,7 @@ function MobileProjectsScene() {
             <article
               key={project.id}
               data-project-card={index}
-              className={`mobile-project-card${isActive ? ' is-active' : ''}`}
+              className={`mobile-project-card mobile-project-card--${project.id}${isActive ? ' is-active' : ''}`}
               aria-current={isActive ? 'true' : undefined}
             >
               <div className="mobile-project-card-top"><span>{project.index}</span><span>{project.date}</span></div>
@@ -628,18 +593,11 @@ function MobileProjectsScene() {
             </article>
           );
         })}
-      </div>}
-      {(hasEntered || motionPermission === 'required') && <div className={`mobile-project-controls${!hasEntered ? ' is-intro-controls' : ''}`}>
-        {hasEntered && <div className="mobile-project-pagination" aria-label={`Project ${activeIndex + 1} of ${projects.length}`}>
-          {projects.map((project, index) => (
-            <button key={project.id} className={index === activeIndex ? 'is-active' : ''} onClick={() => moveTo(index)} aria-label={`Show ${project.name}`} aria-current={index === activeIndex ? 'true' : undefined} />
-          ))}
-        </div>}
+      </div>
+      <div className="mobile-project-controls">
         {motionPermission === 'required' && <button className="mobile-motion-button" onClick={() => void enableMotion()}>Enable motion</button>}
-        {hasEntered && motionPermission === 'denied' && <span className="mobile-motion-hint">Motion off · swipe to explore</span>}
-        {hasEntered && motionPermission === 'unavailable' && !reducedMotion && <span className="mobile-motion-hint">Swipe to explore</span>}
-        {hasEntered && reducedMotion && <span className="mobile-motion-hint">Swipe to explore</span>}
-      </div>}
+        {(motionPermission === 'denied' || motionPermission === 'unavailable' || reducedMotion) && <span className="mobile-motion-hint">Swipe to explore</span>}
+      </div>
       <div className="mobile-tilt-tag"><span aria-hidden="true">↔</span> SLIDE YOUR PHONE TO VIEW PROJECTS</div>
     </section>
   );

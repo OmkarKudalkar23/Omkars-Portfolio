@@ -93,74 +93,19 @@
       radial-gradient(ellipse at center, transparent 24%, rgba(3,5,8,.5) 100%);
   }
 
-  .mobile-project-intro {
+  .mobile-project-center-title {
     position: absolute;
-    z-index: 10;
+    z-index: 8;
     top: 50%;
     left: 50%;
-    display: grid;
-    width: min(calc(100% - 32px), 420px);
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(64px, auto));
-    align-items: center;
-    justify-items: center;
-    column-gap: clamp(8px, 3vw, 16px);
-    row-gap: clamp(20px, 7vw, 34px);
-    transform: translate3d(-50%, -50%, 0) rotateX(var(--intro-tilt-x, 0deg)) rotateY(var(--intro-tilt-y, 0deg));
-    transform-style: preserve-3d;
-    will-change: transform;
-  }
-
-  .mobile-project-intro h1 {
-    grid-column: 2;
-    grid-row: 1 / span 2;
     margin: 0;
-    color: #f4f2ee;
-    font: 500 clamp(14px, 4.4vw, 20px)/1 "Geist", system-ui, sans-serif;
-    letter-spacing: .1em;
-    text-shadow: 0 0 28px rgba(190,211,245,.24);
-    white-space: nowrap;
-    transform: translateZ(28px);
+    color: rgba(244,242,238,.94);
+    font: 500 clamp(17px, 5vw, 23px)/1 "Geist", system-ui, sans-serif;
+    letter-spacing: .16em;
+    text-shadow: 0 0 32px rgba(190,211,245,.25);
+    transform: translate3d(-50%, -50%, 30px);
+    pointer-events: none;
   }
-
-  .mobile-project-choice {
-    z-index: 2;
-    display: flex;
-    width: 100%;
-    min-height: 62px;
-    align-items: center;
-    justify-content: center;
-    padding: 9px 7px;
-    border: 1px solid rgba(255,255,255,.2);
-    border-radius: 15px;
-    background: linear-gradient(145deg, rgba(31,36,44,.78), rgba(13,16,22,.72));
-    box-shadow: 0 16px 42px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.08);
-    color: rgba(245,246,248,.92);
-    font: 500 clamp(10px, 3vw, 13px)/1.25 "Geist", system-ui, sans-serif;
-    text-align: center;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    transform: translateZ(10px);
-    transition: border-color .25s ease, background .25s ease, transform .25s ease;
-    touch-action: manipulation;
-    cursor: pointer;
-  }
-
-  .mobile-project-choice:active {
-    border-color: rgba(169,202,255,.72);
-    background: rgba(46,58,75,.9);
-    transform: translateZ(18px) scale(.97);
-  }
-
-  .mobile-project-choice:focus-visible {
-    outline: 2px solid #a9caff;
-    outline-offset: 4px;
-  }
-
-  .mobile-project-choice.is-nolan { grid-column: 1; grid-row: 1; }
-  .mobile-project-choice.is-finverse { grid-column: 1; grid-row: 2; }
-  .mobile-project-choice.is-signsync { grid-column: 3; grid-row: 1; }
-  .mobile-project-choice.is-healthsync { grid-column: 3; grid-row: 2; }
 
   .mobile-project-heading {
     position: sticky;
@@ -191,7 +136,7 @@
   .mobile-project-stage {
     position: absolute;
     z-index: 2;
-    inset: 74px 0 84px;
+    inset: 0;
     transform-style: preserve-3d;
     transform: rotateX(var(--scene-tilt-x)) rotateY(var(--scene-tilt-y));
     will-change: transform;
@@ -199,14 +144,12 @@
 
   .mobile-project-card {
     position: absolute;
-    top: 50%;
-    left: 50%;
     display: flex;
     flex-direction: column;
-    width: min(79vw, 370px);
-    height: min(66svh, 540px);
-    min-height: 410px;
-    padding: 15px;
+    width: min(45vw, 220px);
+    height: min(36svh, 310px);
+    min-height: 0;
+    padding: 11px;
     overflow: hidden;
     border: 1px solid rgba(255,255,255,.15);
     border-radius: 22px;
@@ -216,14 +159,31 @@
     -webkit-backdrop-filter: blur(20px) saturate(125%);
     transform-style: preserve-3d;
     transform-origin: center center;
-    transition: border-color .5s ease, box-shadow .5s ease;
-    will-change: transform, opacity, filter;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .38s ease, transform .48s cubic-bezier(.2,.75,.25,1), visibility .38s ease, border-color .5s ease;
+    will-change: transform, opacity;
   }
 
+  .mobile-project-card--nolan { top: max(72px, calc(env(safe-area-inset-top) + 58px)); left: 14px; transform: translate3d(0,0,-45px) rotateY(8deg) rotateX(-3deg) scale(.94); }
+  .mobile-project-card--finverse { bottom: calc(max(22px, env(safe-area-inset-bottom)) + 76px); left: 14px; transform: translate3d(0,0,-45px) rotateY(8deg) rotateX(3deg) scale(.94); }
+  .mobile-project-card--signsync { top: max(72px, calc(env(safe-area-inset-top) + 58px)); right: 14px; transform: translate3d(0,0,-45px) rotateY(-8deg) rotateX(-3deg) scale(.94); }
+  .mobile-project-card--healthsync { right: 14px; bottom: calc(max(22px, env(safe-area-inset-bottom)) + 76px); transform: translate3d(0,0,-45px) rotateY(-8deg) rotateX(3deg) scale(.94); }
+
   .mobile-project-card.is-active {
+    z-index: 6;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
     border-color: rgba(255,255,255,.3);
     box-shadow: 0 32px 90px rgba(0,0,0,.56), inset 0 1px 0 rgba(255,255,255,.13);
   }
+
+  .mobile-project-card--nolan.is-active { transform: translate3d(0,0,0) rotateY(5deg) rotateX(-2deg) scale(1); }
+  .mobile-project-card--finverse.is-active { transform: translate3d(0,0,0) rotateY(5deg) rotateX(2deg) scale(1); }
+  .mobile-project-card--signsync.is-active { transform: translate3d(0,0,0) rotateY(-5deg) rotateX(-2deg) scale(1); }
+  .mobile-project-card--healthsync.is-active { transform: translate3d(0,0,0) rotateY(-5deg) rotateX(2deg) scale(1); }
 
   .mobile-project-card-top {
     display: flex;
@@ -242,8 +202,8 @@
 
   .mobile-project-preview {
     position: relative;
-    flex: 0 0 35%;
-    min-height: 136px;
+    flex: 0 0 34%;
+    min-height: 0;
     overflow: hidden;
     border: 1px solid rgba(255,255,255,.1);
     border-radius: 14px;
@@ -278,7 +238,7 @@
     min-height: 0;
     flex: 1;
     flex-direction: column;
-    padding: 16px 2px 1px;
+    padding: 11px 1px 1px;
     transform: translate3d(var(--card-depth-shift, 0px), 0, 18px);
     will-change: transform;
   }
@@ -286,29 +246,29 @@
   .mobile-project-card-copy h2 {
     margin: 0;
     color: #f2f2f3;
-    font: 500 clamp(23px, 6vw, 29px)/1.13 "Geist", system-ui, sans-serif;
+    font: 500 clamp(15px, 4vw, 20px)/1.13 "Geist", system-ui, sans-serif;
     letter-spacing: -.025em;
   }
 
   .mobile-project-card-copy > p {
-    margin: 7px 0 13px;
+    margin: 5px 0 8px;
     color: rgba(221,228,237,.72);
-    font: 12px/1.45 "Inter", system-ui, sans-serif;
+    font: 9px/1.35 "Inter", system-ui, sans-serif;
   }
 
   .mobile-project-tech {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
   }
 
   .mobile-project-tech span {
-    padding: 5px 8px;
+    padding: 4px 5px;
     border: 1px solid rgba(255,255,255,.12);
     border-radius: 6px;
     background: rgba(255,255,255,.045);
     color: rgba(230,235,242,.82);
-    font: 9px/1.1 "Geist Mono", ui-monospace, monospace;
+    font: 7px/1.1 "Geist Mono", ui-monospace, monospace;
   }
 
   .mobile-project-link {
@@ -317,9 +277,9 @@
     align-items: center;
     gap: 11px;
     margin-top: auto;
-    padding: 12px 0 2px;
+    padding: 8px 0 1px;
     color: #f2f2f3;
-    font: 10px/1.2 "Geist Mono", ui-monospace, monospace;
+    font: 8px/1.2 "Geist Mono", ui-monospace, monospace;
     letter-spacing: .1em;
     text-decoration: none;
     transform: translateZ(10px);
@@ -347,10 +307,6 @@
     min-height: 32px;
     align-items: center;
     justify-content: space-between;
-  }
-
-  .mobile-project-controls.is-intro-controls {
-    justify-content: flex-end;
   }
 
   .mobile-project-pagination {
@@ -432,12 +388,13 @@
   }
 
   @media (max-height: 720px) {
-    .mobile-project-card { height: 64svh; min-height: 0; }
-    .mobile-project-preview { flex-basis: 31%; min-height: 112px; }
-    .mobile-project-card-copy { padding-top: 12px; }
+    .mobile-project-card { height: min(31svh, 224px); min-height: 0; padding: 9px; }
+    .mobile-project-card-top { margin-bottom: 7px; font-size: 8px; }
+    .mobile-project-preview { flex-basis: 30%; min-height: 0; }
+    .mobile-project-card-copy { padding-top: 8px; }
     .mobile-project-card-copy > p { margin-bottom: 9px; }
-    .mobile-project-tech { gap: 5px; }
-    .mobile-project-tech span { padding: 4px 7px; font-size: 8px; }
+    .mobile-project-tech { gap: 3px; }
+    .mobile-project-tech span { padding: 3px 4px; font-size: 6px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
