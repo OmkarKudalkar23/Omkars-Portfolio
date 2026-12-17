@@ -317,6 +317,34 @@
     letter-spacing: .04em;
   }
 
+  .mobile-tilt-tag {
+    position: absolute;
+    z-index: 30;
+    bottom: calc(max(22px, env(safe-area-inset-bottom)) + 42px);
+    left: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 999px;
+    background: rgba(9,12,17,.62);
+    color: rgba(232,239,248,.78);
+    font: 8px/1.2 "Geist Mono", ui-monospace, monospace;
+    letter-spacing: .11em;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    pointer-events: none;
+  }
+
+  .mobile-tilt-tag > span {
+    color: #a9caff;
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+
   @keyframes project-stars-drift {
     from { transform: translate3d(0, 0, 0); }
     to { transform: translate3d(-28px, 20px, 0); }

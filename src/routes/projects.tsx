@@ -321,7 +321,12 @@ const MOBILE_PROJECT_POSTERS: Record<string, string> = {
   healthsync: '/videos/healthsync-poster.jpg',
 };
 const MOBILE_SCENE_VIDEO = '';
-const MOBILE_PROJECTS = omkar.projects.slice(0, 4);
+const MOBILE_PROJECTS = [
+  omkar.projects.find((project) => project.id === 'finverse')!,
+  omkar.projects.find((project) => project.id === 'nolan')!,
+  omkar.projects.find((project) => project.id === 'signsync')!,
+  omkar.projects.find((project) => project.id === 'healthsync')!,
+];
 
 function projectHref(projectId: string) {
   if (projectId === 'nolan') return '/projects/nolan-studio';
@@ -336,8 +341,8 @@ function MobileProjectsScene() {
   const backgroundVideoRef = useRef<HTMLVideoElement>(null);
   const cardTrackRef = useRef<HTMLDivElement>(null);
   const activeCardVideoRef = useRef<HTMLVideoElement>(null);
-  const currentPositionRef = useRef(0);
-  const targetPositionRef = useRef(0);
+  const currentPositionRef = useRef(1);
+  const targetPositionRef = useRef(1);
   const sensorTiltRef = useRef({ x: 0, y: 0 });
   const smoothedTiltRef = useRef({ x: 0, y: 0 });
   const sensorNeutralRef = useRef<{ gamma: number; beta: number } | null>(null);
@@ -347,8 +352,8 @@ function MobileProjectsScene() {
   const frameRef = useRef(0);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const didSwipeRef = useRef(false);
-  const activeIndexRef = useRef(0);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const activeIndexRef = useRef(1);
+  const [activeIndex, setActiveIndex] = useState(1);
   const [motionPermission, setMotionPermission] = useState<'checking' | 'required' | 'enabled' | 'denied' | 'unavailable'>('checking');
   const [sectionVisible, setSectionVisible] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -617,6 +622,7 @@ function MobileProjectsScene() {
         {motionPermission === 'unavailable' && !reducedMotion && <span className="mobile-motion-hint">Swipe to explore</span>}
         {reducedMotion && <span className="mobile-motion-hint">Swipe to explore</span>}
       </div>
+      <div className="mobile-tilt-tag"><span aria-hidden="true">↔</span> SLIDE YOUR PHONE TO VIEW PROJECTS</div>
     </section>
   );
 }
